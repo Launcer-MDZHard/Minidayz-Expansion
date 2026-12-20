@@ -27,6 +27,7 @@ jobs:
           mkdir -p staging
 
           unzip -o data.zip -d staging
+          unzip -o images.zip -d staging
           unzip -o file.zip -d staging
           unzip -o media.zip -d staging
 
