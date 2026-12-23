@@ -1,4 +1,6 @@
-name: Deploy Game to GitHub Pages
+# Deploy game dari arsip zip hasil extract ke GitHub Pages (tanpa Jekyll)
+# Folder www tidak perlu disimpan di repo: runner memindahkan hasil extract ke www sementara untuk pengecekan
+name: Browser play (GitHub Pages)
 
 on:
   push:
@@ -10,10 +12,14 @@ permissions:
   pages: write
   id-token: write
 
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
 jobs:
   deploy:
     runs-on: ubuntu-latest
-
+    timeout-minutes: 20
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -22,7 +28,11 @@ jobs:
       - name: Checkout repo
         uses: actions/checkout@v5
 
-      - name: Extract Plugin.zip + assets.zip + media.zip
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Extract data.zip + images.zip + file.zip + media.zip
         run: |
           mkdir -p staging
 
@@ -37,7 +47,7 @@ jobs:
           echo "Isi folder staging:"
           find staging -maxdepth 5
 
-      - name: Cari lokasi index.html yang sebenarnya
+      - name: Cari lokasi index.html & siapkan folder www di runner
         id: findroot
         run: |
           INDEX_PATH=$(find staging -iname 'index.html' | head -n 1)
@@ -53,7 +63,14 @@ jobs:
           echo "Isi folder:"
           find "$WEBROOT" -maxdepth 1
 
-          echo "webroot=$WEBROOT" >> "$GITHUB_OUTPUT"
+          # Pindahkan hasil extract ke folder www sementara di runner (tidak mengubah repo)
+          rm -rf www
+          mv "$WEBROOT" www
+
+          echo "webroot=www" >> "$GITHUB_OUTPUT"
+
+      - name: www is the released game
+        run: node tools/check-www.cjs check www www-manifest.json
 
       - name: Setup Pages
         uses: actions/configure-pages@v5
